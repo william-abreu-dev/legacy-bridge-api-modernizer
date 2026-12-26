@@ -1,0 +1,55 @@
+name: Legacy Bridge Contract & UAT Guardrails CI (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "legacy-bridge-pages"
+  cancel-in-progress: true
+
+jobs:
+  bridge-guardrails-and-build:
+    name: Contract Validation, LGPD Anonymization, Idempotency & UAT Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Run Legacy Bridge Guardrails Suite
+        run: npm test
+
+      - name: Build Interactive Strangler Fig Simulator (GitHub Pages)
+        run: npm run build:pages
+
+      - name: Upload GitHub Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: pages-dist
+
+  deploy-pages:
+    name: Publish Legacy Bridge Simulator to GitHub Pages
+    needs: bridge-guardrails-and-build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

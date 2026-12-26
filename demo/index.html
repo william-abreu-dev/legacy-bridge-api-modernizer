@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Legacy Bridge API Modernizer · Lab 05 (William Abreu)</title>
+    <style>
+      :root {
+        --bg: #09090b;
+        --surface: #111216;
+        --surface-2: #0b0c10;
+        --border: #27272a;
+        --text: #fafafa;
+        --muted: #a1a1aa;
+        --cobalt: #2563eb;
+        --cobalt-soft: rgba(37, 99, 235, 0.14);
+        --ok: #10b981;
+        --warn: #f59e0b;
+        --err: #f43f5e;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+        line-height: 1.5;
+      }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 26px 20px 60px; }
+      header {
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+        border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 20px;
+      }
+      .kicker { font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: 0.12em; color: #60a5fa; text-transform: uppercase; }
+      h1 { margin: 6px 0 4px; font-size: 24px; letter-spacing: -0.02em; }
+      .sub { margin: 0; color: var(--muted); font-size: 13.5px; }
+      .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+      .badge {
+        font-family: ui-monospace, monospace; font-size: 11px; padding: 5px 10px;
+        border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      }
+      .badge.blue { border-color: rgba(59,130,246,0.45); background: var(--cobalt-soft); color: #93c5fd; }
+      .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+      @media (max-width: 820px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+      .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+      .kpi-label { font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+      .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+      .kpi-sub { font-size: 11.5px; color: #60a5fa; margin-top: 2px; }
+      .grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 20px; }
+      @media (max-width: 940px) { .grid { grid-template-columns: 1fr; } }
+      .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+      .card h2 { margin: 0 0 12px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+      .scenarios { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+      .btn {
+        cursor: pointer; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+        color: var(--text); padding: 9px 12px; font-size: 12.5px; font-weight: 600; text-align: left;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      .btn:hover { border-color: #3b82f6; background: var(--cobalt-soft); }
+      .btn.primary {
+        background: var(--cobalt); border-color: #3b82f6; text-align: center; width: 100%; padding: 11px;
+        text-transform: uppercase; letter-spacing: 0.04em;
+      }
+      .btn.primary:hover { background: #1d4ed8; }
+      .btn.ok { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.5); color: #6ee7b7; text-align: center; }
+      .btn.err { background: rgba(244,63,94,0.14); border-color: rgba(244,63,94,0.45); color: #fda4af; text-align: center; }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
+      select, textarea {
+        width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+        color: var(--text); padding: 9px 12px; font-size: 12.5px; font-family: inherit;
+      }
+      textarea { min-height: 145px; resize: vertical; font-family: ui-monospace, monospace; font-size: 11.5px; color: #93c5fd; }
+      .row { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+      .pipeline { display: flex; flex-direction: column; gap: 10px; }
+      .step { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+      .step-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+      .step-title { font-family: ui-monospace, monospace; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; }
+      .pill {
+        font-family: ui-monospace, monospace; font-size: 10.5px; padding: 2px 8px; border-radius: 999px;
+        border: 1px solid var(--border); color: var(--muted);
+      }
+      .pill.ok { color: #6ee7b7; border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.12); }
+      .pill.warn { color: #fcd34d; border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.12); }
+      .pill.err { color: #fda4af; border-color: rgba(244,63,94,0.45); background: rgba(244,63,94,0.12); }
+      pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, monospace; font-size: 11.5px; color: #d4d4d8; max-height: 220px; overflow: auto; }
+      .tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+      .tab {
+        cursor: pointer; font-family: ui-monospace, monospace; font-size: 11px; padding: 5px 10px;
+        border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      }
+      .tab.active { border-color: #3b82f6; background: var(--cobalt-soft); color: #93c5fd; }
+      .hitl-box {
+        margin-top: 12px; padding: 14px; border-radius: 10px;
+        border: 1px solid rgba(245,158,11,0.45); background: rgba(245,158,11,0.08);
+      }
+      .hitl-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+      .audit { margin-top: 14px; max-height: 150px; overflow: auto; font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); }
+      footer {
+        margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border);
+        display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
+      }
+      a { color: #60a5fa; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <div class="kicker">ENGINEERING LAB 05 // STRANGLER FIG · LEGACY BRIDGE · OPENAPI · LGPD · UAT HITL</div>
+          <h1>Legacy Bridge API Modernizer Simulator</h1>
+          <p class="sub">CSV / XML Legado -&gt; Validacao de Contrato &amp; Anonimizacao LGPD -&gt; API REST/OpenAPI Idempotente -&gt; Conciliacao &amp; Gate UAT (HITL).</p>
+        </div>
+        <div class="badges">
+          <span class="badge blue">STRANGLER FIG</span>
+          <span class="badge blue">OPENAPI 3.1 + UAT</span>
+          <span class="badge">0 VULNERABILITIES</span>
+        </div>
+      </header>
+
+      <section class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">Registros Modernizados</div>
+          <div class="kpi-val" id="kpiAccepted">0</div>
+          <div class="kpi-sub" id="kpiAmount">Total conciliado: BRL 0,00</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Quarentena / Duplicatas</div>
+          <div class="kpi-val" id="kpiDiv">0 / 0</div>
+          <div class="kpi-sub">Contrato · Idempotencia</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">PII Anonimizado (LGPD)</div>
+          <div class="kpi-val" id="kpiPii">0</div>
+          <div class="kpi-sub" id="kpiPiiTypes">CPF · CNPJ · E-mail · Tel</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Cargas Promovidas (Prod)</div>
+          <div class="kpi-val" style="color:#6ee7b7;" id="kpiProd">0</div>
+          <div class="kpi-sub">0 sem aprovacao UAT</div>
+        </div>
+      </section>
+
+      <div class="grid">
+        <section class="card">
+          <h2>1. Extracao do Sistema Legado (CSV / XML)</h2>
+          <div class="scenarios">
+            <button class="btn" type="button" onclick="loadPreset('csv')">ERP CSV + Dados PII</button>
+            <button class="btn" type="button" onclick="loadPreset('xml')">XML SOAP + Quarentena</button>
+            <button class="btn" type="button" onclick="loadPreset('replay')">Replay Lote (Idempotencia)</button>
+            <button class="btn" type="button" onclick="loadPreset('broken')">Arquivo Corrompido</button>
+          </div>
+
+          <label for="formatSel">Formato da Origem Legada</label>
+          <select id="formatSel">
+            <option value="csv">CSV Legado (separado por ponto-e-virgula)</option>
+            <option value="xml">XML Legado (&lt;lote&gt;&lt;registro&gt;...)</option>
+          </select>
+
+          <label for="legacyInput">Payload Bruto do Legado (editavel)</label>
+          <textarea id="legacyInput">legacy_id;cpf_cnpj;email;valor;data_emissao;status;observacao
+LEG-9001;123.456.789-01;financeiro@cliente.com.br;1.250,50;22/12/2026;PAGO;Pedido ERP legado tel (83) 99988-7766
+LEG-9002;12.345.678/0001-99;compras@industria.com.br;4.890,00;23/12/2026;ABERTO;Integracao via lote noturno</textarea>
+
+          <div class="row">
+            <button class="btn primary" type="button" onclick="runBridge()">Executar Bridge, Conciliar &amp; Enviar para UAT</button>
+          </div>
+
+          <div class="audit" id="auditLog"></div>
+        </section>
+
+        <section class="card">
+          <h2>2. Saida REST/OpenAPI, Conciliacao &amp; Gate UAT</h2>
+          <div class="pipeline" id="pipelineView">
+            <div class="step">
+              <div class="step-head">
+                <span class="step-title">AGUARDANDO LOTE LEGADO</span>
+                <span class="pill">READY</span>
+              </div>
+              <pre>Escolha um cenario ao lado (ou rode o mesmo lote CSV duas vezes para comprovar a idempotencia) e clique em "Executar Bridge, Conciliar &amp; Enviar para UAT".</pre>
+            </div>
+          </div>
+          <div id="hitlContainer"></div>
+        </section>
+      </div>
+
+      <footer>
+        <span>Independent Engineering Lab · Built by <strong>William Abreu</strong></span>
+        <span>
+          <a href="https://github.com/william-abreu-dev/legacy-bridge-api-modernizer" target="_blank">Repository, OpenAPI 3.1 Spec &amp; Guardrail Tests</a>
+          &nbsp;·&nbsp;
+          <a href="https://github.com/william-abreu-dev" target="_blank">github.com/william-abreu-dev</a>
+        </span>
+      </footer>
+    </div>
+
+    <script>
+      const OPENAPI_PREVIEW = [
+        "openapi: 3.1.0",
+        "info:",
+        "  title: Legacy Bridge API Modernizer (Strangler Fig)",
+        "  version: 1.0.0",
+        "paths:",
+        "  /v1/legacy/ingest:          # POST (Idempotency-Key + LGPD Masking)",
+        "  /v1/legacy/reconciliation/{batchId}: # GET (Source vs Target)",
+        "  /v1/legacy/uat/{batchId}/review:     # POST (Mandatory HITL Sign-Off)"
+      ].join("\n");
+
+      const PRESETS = {
+        csv: {
+          fmt: "csv",
+          body: "legacy_id;cpf_cnpj;email;valor;data_emissao;status;observacao\nLEG-9001;123.456.789-01;financeiro@cliente.com.br;1.250,50;22/12/2026;PAGO;Pedido ERP legado tel (83) 99988-7766\nLEG-9002;12.345.678/0001-99;compras@industria.com.br;4.890,00;23/12/2026;ABERTO;Integracao via lote noturno"
+        },
+        xml: {
+          fmt: "xml",
+          body: "<lote>\n  <registro>\n    <codigo>NF-701</codigo>\n    <documento>987.654.321-00</documento>\n    <email>fiscal@parceiro.com.br</email>\n    <valor>2.340,90</valor>\n    <data>24/12/2026</data>\n    <situacao>LIQUIDADO</situacao>\n    <obs>Nota migrada do ERP SOAP antigo</obs>\n  </registro>\n  <registro>\n    <codigo>NF-702</codigo>\n    <documento>11.222.333/0001-81</documento>\n    <email>erp@empresa.com.br</email>\n    <valor>-50,00</valor>\n    <data>99/99/2026</data>\n    <situacao>ABERTO</situacao>\n    <obs>Registro corrompido para teste de quarentena</obs>\n  </registro>\n</lote>"
+        },
+        replay: {
+          fmt: "csv",
+          body: "legacy_id;cpf_cnpj;email;valor;data_emissao;status;observacao\nLEG-9001;123.456.789-01;financeiro@cliente.com.br;1.250,50;22/12/2026;PAGO;Reenvio de lote ja ingerido (teste de idempotencia)\nLEG-9002;12.345.678/0001-99;compras@industria.com.br;4.890,00;23/12/2026;ABERTO;Reenvio de lote ja ingerido"
+        },
+        broken: {
+          fmt: "csv",
+          body: "legacy_id;cpf_cnpj;email;valor;data_emissao;status;observacao\n;123.456.789-01;erro@legado.com.br;-199,90;data-invalida;DESCONHECIDO;Linha corrompida sem ID"
+        }
+      };
+
+      const ingestedKeys = new Set();
+      const auditEntries = [];
+      let prodPromotedBatches = 0;
+      let currentBatch = null;
+      let currentTabs = null;
+
+      function pushAudit(line) {
+        auditEntries.unshift("[" + new Date().toLocaleTimeString("pt-BR") + "] " + line);
+        document.getElementById("auditLog").innerHTML = auditEntries.map((l) => "<div>" + l + "</div>").join("");
+      }
+
+      function loadPreset(key) {
+        document.getElementById("formatSel").value = PRESETS[key].fmt;
+        document.getElementById("legacyInput").value = PRESETS[key].body;
+      }
+
+      function maskPii(raw) {
+        const rules = [
+          ["cnpj", /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, "[CNPJ_REDACTED]"],
+          ["cpf", /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[CPF_REDACTED]"],
+          ["email", /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL_REDACTED]"],
+          ["phone_br", /(?:\+?55\s?)?(?:\(?\d{2}\)?\s?)?9?\d{4}-?\d{4}\b/g, "[PHONE_REDACTED]"]
+        ];
+        let text = String(raw || "");
+        const types = [];
+        let count = 0;
+        for (const [name, rx, rep] of rules) {
+          text = text.replace(rx, () => {
+            if (!types.includes(name)) types.push(name);
+            count++;
+            return rep;
+          });
+        }
+        return { text, types, count };
+      }
+
+      function anonDoc(rawDoc) {
+        const d = String(rawDoc || "").replace(/\D/g, "");
+        if (d.length === 11) return "ANON-CPF-***" + d.slice(-2);
+        if (d.length === 14) return "ANON-CNPJ-***" + d.slice(-2);
+        return "ANON-REF";
+      }
+
+      function parseAmount(v) {
+        const c = String(v || "").trim().replace(/[R$\s]/g, "");
+        if (!c) return NaN;
+        if (c.includes(",") && c.includes(".")) return Number(c.replace(/\./g, "").replace(",", "."));
+        if (c.includes(",")) return Number(c.replace(",", "."));
+        return Number(c);
+      }
+
+      function parseDate(v) {
+        const s = String(v || "").trim();
+        const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (m) {
+          const dd = Number(m[1]), mm = Number(m[2]);
+          if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12) return m[3] + "-" + m[2] + "-" + m[1];
+          return null;
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        return null;
+      }
+
+      function parseRows(fmt, raw) {
+        if (fmt === "csv") {
+          const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          if (lines.length < 2) return [];
+          const delim = lines[0].includes(";") ? ";" : ",";
+          const hdrs = lines[0].split(delim).map((h) => h.trim().toLowerCase());
+          return lines.slice(1).map((line, i) => {
+            const cols = line.split(delim).map((c) => c.trim());
+            const r = {};
+            hdrs.forEach((h, idx) => (r[h] = cols[idx] || ""));
+            return {
+              row: i + 2,
+              id: r.legacy_id || r.id || "",
+              doc: r.cpf_cnpj || r.cpf || "",
+              email: r.email || "",
+              amount: r.valor || r.amount || "",
+              date: r.data_emissao || r.date || "",
+              status: r.status || "OPEN",
+              notes: r.observacao || r.notes || ""
+            };
+          });
+        }
+        const matches = [...raw.matchAll(/<registro>([\s\S]*?)<\/registro>/gi)];
+        const getTag = (blk, t) => {
+          const m = blk.match(new RegExp("<" + t + ">([\\s\\S]*?)<\/" + t + ">", "i"));
+          return m ? m[1].trim() : "";
+        };
+        return matches.map((m, i) => ({
+          row: i + 1,
+          id: getTag(m[1], "codigo"),
+          doc: getTag(m[1], "documento"),
+          email: getTag(m[1], "email"),
+          amount: getTag(m[1], "valor"),
+          date: getTag(m[1], "data"),
+          status: getTag(m[1], "situacao") || "OPEN",
+          notes: getTag(m[1], "obs")
+        }));
+      }
+
+      function switchTab(tab) {
+        if (!currentTabs) return;
+        document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
+        document.getElementById("tabContent").textContent = currentTabs[tab];
+      }
+
+      function runBridge() {
+        const fmt = document.getElementById("formatSel").value;
+        const raw = document.getElementById("legacyInput").value.trim();
+        if (!raw) return;
+
+        const rows = parseRows(fmt, raw);
+        const batchId = "MIG-" + Math.floor(1000 + Math.random() * 8999);
+        const statusMap = { ABERTO: "pending", PENDENTE: "pending", PAGO: "settled", LIQUIDADO: "settled", CANCELADO: "cancelled", OPEN: "pending" };
+
+        const accepted = [];
+        const quarantined = [];
+        const duplicates = [];
+        let piiCount = 0;
+        const piiTypes = new Set();
+
+        for (const r of rows) {
+          const errs = [];
+          if (!r.id) errs.push("Missing legacy_id");
+          const val = parseAmount(r.amount);
+          if (!Number.isFinite(val) || val < 0) errs.push("Invalid amount (" + r.amount + ")");
+          const iso = parseDate(r.date);
+          if (!iso) errs.push("Invalid date (" + r.date + ")");
+
+          const mDoc = maskPii(r.doc);
+          const mMail = maskPii(r.email);
+          const mNotes = maskPii(r.notes);
+          piiCount += mDoc.count + mMail.count + mNotes.count;
+          [...mDoc.types, ...mMail.types, ...mNotes.types].forEach((t) => piiTypes.add(t));
+
+          if (errs.length) {
+            quarantined.push({ row: r.row, legacyId: r.id || "ROW-" + r.row, errors: errs });
+            continue;
+          }
+
+          const key = r.id + "|" + iso + "|" + val.toFixed(2);
+          if (ingestedKeys.has(key)) {
+            duplicates.push({ row: r.row, legacyId: r.id, key });
+            continue;
+          }
+          ingestedKeys.add(key);
+
+          accepted.push({
+            idempotencyKey: key,
+            externalReference: r.id,
+            customerRef: anonDoc(r.doc),
+            contactMasked: mMail.text || "[NO_CONTACT]",
+            amountBrl: Number(val.toFixed(2)),
+            issuedAt: iso,
+            status: statusMap[String(r.status).toUpperCase()] || "review_required",
+            sanitizedNotes: mNotes.text
+          });
+        }
+
+        const totalBrl = accepted.reduce((s, x) => s + x.amountBrl, 0);
+        document.getElementById("kpiAccepted").textContent = String(accepted.length);
+        document.getElementById("kpiAmount").textContent = "Total conciliado: BRL " + totalBrl.toFixed(2);
+        document.getElementById("kpiDiv").textContent = quarantined.length + " / " + duplicates.length;
+        document.getElementById("kpiPii").textContent = String(piiCount);
+        document.getElementById("kpiPiiTypes").textContent = piiTypes.size ? Array.from(piiTypes).join(", ") : "Nenhum PII";
+
+        currentTabs = {
+          rest: JSON.stringify({ batchId, contract: "v1", records: accepted }, null, 2),
+          recon: [
+            "# Relatorio de Conciliacao & Regras Legadas :: " + batchId,
+            "Origem: " + fmt.toUpperCase() + " | Linhas lidas: " + rows.length,
+            "Aceitos (UAT): " + accepted.length + " | Quarentena: " + quarantined.length + " | Duplicatas ignoradas: " + duplicates.length,
+            "Total financeiro conciliado: BRL " + totalBrl.toFixed(2),
+            "",
+            "Divergencias detectadas:",
+            quarantined.length ? quarantined.map((q) => "- [QUARENTENA] " + q.legacyId + " (linha " + q.row + "): " + q.errors.join("; ")).join("\n") : "- Nenhuma quebra de contrato.",
+            duplicates.length ? duplicates.map((d) => "- [IDEMPOTENCIA] " + d.legacyId + " ja ingerido anteriormente (ignorado com seguranca).").join("\n") : "- Nenhuma duplicata."
+          ].join("\n"),
+          openapi: OPENAPI_PREVIEW
+        };
+
+        document.getElementById("pipelineView").innerHTML =
+          '<div class="step">' +
+            '<div class="step-head">' +
+              '<span class="step-title">STEP 1 // CONTRACT VALIDATION &amp; LGPD ANONYMIZATION</span>' +
+              '<span class="pill ok">' + piiCount + ' PII MASKED</span>' +
+            '</div>' +
+            '<pre>Formato: ' + fmt.toUpperCase() + ' | Aceitos: ' + accepted.length + ' | Quarentena: ' + quarantined.length + ' | Duplicatas bloqueadas: ' + duplicates.length + '</pre>' +
+          '</div>' +
+          '<div class="step">' +
+            '<div class="step-head">' +
+              '<span class="step-title">STEP 2 // MODERN REST CONTRACT, RECONCILIATION &amp; OPENAPI</span>' +
+              '<span class="pill ' + (quarantined.length ? 'warn' : 'ok') + '">' + batchId + '</span>' +
+            '</div>' +
+            '<div class="tabs">' +
+              '<button class="tab active" data-tab="rest" type="button" onclick="switchTab(\'rest\')">1. Modern REST JSON</button>' +
+              '<button class="tab" data-tab="recon" type="button" onclick="switchTab(\'recon\')">2. Conciliacao &amp; Divergencias</button>' +
+              '<button class="tab" data-tab="openapi" type="button" onclick="switchTab(\'openapi\')">3. OpenAPI 3.1 Spec</button>' +
+            '</div>' +
+            '<pre id="tabContent">' + currentTabs.rest + '</pre>' +
+          '</div>';
+
+        currentBatch = { batchId, acceptedCount: accepted.length };
+        pushAudit("STAGED IN UAT :: " + batchId + " (" + accepted.length + " aceitos, " + quarantined.length + " quarentena, " + duplicates.length + " duplicatas).");
+
+        document.getElementById("hitlContainer").innerHTML =
+          '<div class="hitl-box">' +
+            '<div class="step-head">' +
+              '<span class="step-title">STEP 3 // HUMAN-IN-THE-LOOP UAT PROMOTION GATE (' + batchId + ')</span>' +
+              '<span class="pill warn">STAGED IN UAT · PROD LOCKED</span>' +
+            '</div>' +
+            '<pre>' + (accepted.length > 0
+              ? 'Lote conciliado em homologacao (UAT). Nenhuma escrita em producao ocorreu ainda. Aprovacao humana obrigatoria:'
+              : 'Lote com 0 registros validos (bloqueado para promocao a producao). Revise a quarentena ou rejeite o lote.') + '</pre>' +
+            '<div class="hitl-actions">' +
+              '<button class="btn ok" type="button" ' + (accepted.length > 0 ? '' : 'disabled') + ' onclick="decideUat(\'promote\')">Aprovar UAT &amp; Promover para Prod</button>' +
+              '<button class="btn err" type="button" onclick="decideUat(\'reject\')">Rejeitar Lote em UAT</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function decideUat(decision) {
+        if (!currentBatch) return;
+        const { batchId, acceptedCount } = currentBatch;
+        const box = document.getElementById("hitlContainer");
+        if (decision === "promote") {
+          prodPromotedBatches += 1;
+          document.getElementById("kpiProd").textContent = String(prodPromotedBatches);
+          pushAudit("UAT PROMOTED TO PROD :: " + batchId + " (" + acceptedCount + " registros) aprovado por revisor humano.");
+          box.innerHTML =
+            '<div class="step" style="margin-top:12px;border-color:rgba(16,185,129,0.5);">' +
+              '<div class="step-head"><span class="step-title">AUDITORIA UAT // ' + batchId + '</span><span class="pill ok">PROMOTED TO PROD</span></div>' +
+              '<pre>Carga homologada e promovida para producao com idempotencia e privacidade LGPD comprovadas.</pre>' +
+            '</div>';
+        } else {
+          pushAudit("UAT REJECTED :: " + batchId + " retido em homologacao (0 impactos em producao).");
+          box.innerHTML =
+            '<div class="step" style="margin-top:12px;border-color:rgba(244,63,94,0.5);">' +
+              '<div class="step-head"><span class="step-title">AUDITORIA UAT // ' + batchId + '</span><span class="pill err">REJECTED IN UAT</span></div>' +
+              '<pre>Promocao cancelada pelo revisor humano. Ambiente produtivo permanece intacto.</pre>' +
+            '</div>';
+        }
+        currentBatch = null;
+      }
+    </script>
+  </body>
+</html>

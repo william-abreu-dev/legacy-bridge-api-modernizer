@@ -1,0 +1,20 @@
+<lote>
+  <registro>
+    <codigo>NF-701</codigo>
+    <documento>987.654.321-00</documento>
+    <email>fiscal@parceiro.com.br</email>
+    <valor>2.340,90</valor>
+    <data>24/12/2026</data>
+    <situacao>LIQUIDADO</situacao>
+    <obs>Nota migrada do ERP SOAP antigo</obs>
+  </registro>
+  <registro>
+    <codigo>NF-702</codigo>
+    <documento>11.222.333/0001-81</documento>
+    <email>erp@empresa.com.br</email>
+    <valor>-50,00</valor>
+    <data>99/99/2026</data>
+    <situacao>ABERTO</situacao>
+    <obs>Registro corrompido para teste de quarentena</obs>
+  </registro>
+</lote>

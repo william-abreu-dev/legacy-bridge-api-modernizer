@@ -1,0 +1,82 @@
+openapi: 3.1.0
+info:
+  title: Legacy Bridge API Modernizer (Strangler Fig Adapter)
+  version: 1.0.0
+  description: >
+    Modern REST/JSON contract exposing legacy ERP CSV/XML batches with deterministic
+    contract validation, LGPD PII anonymization, idempotency, reconciliation reporting,
+    and mandatory Human-in-the-Loop UAT promotion gates.
+servers:
+  - url: https://api.sandbox.local/v1
+paths:
+  /legacy/ingest:
+    post:
+      summary: Ingest and modernize a legacy CSV or XML batch into UAT staging
+      operationId: ingestLegacyBatch
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [format, payload]
+              properties:
+                format:
+                  type: string
+                  enum: [csv, xml]
+                batchLabel:
+                  type: string
+                payload:
+                  type: string
+      responses:
+        "202":
+          description: Batch staged in UAT with reconciliation report (not yet promoted to production)
+        "422":
+          description: Malformed legacy source payload
+  /legacy/reconciliation/{batchId}:
+    get:
+      summary: Retrieve source-vs-target reconciliation and quarantined records
+      operationId: getReconciliationReport
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Reconciliation summary, divergences, and generated legacy rules documentation
+  /legacy/uat/{batchId}/review:
+    post:
+      summary: Human-in-the-Loop UAT sign-off before promoting batch to production
+      operationId: reviewUatBatch
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, reviewer]
+              properties:
+                decision:
+                  type: string
+                  enum: [promote_to_prod, reject_batch]
+                reviewer:
+                  type: string
+                note:
+                  type: string
+      responses:
+        "200":
+          description: Audited UAT decision recorded

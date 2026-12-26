@@ -1,0 +1,28 @@
+{
+  "name": "legacy-bridge-api-modernizer",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Strangler Fig Legacy Bridge & API Modernizer: CSV/XML/SQL legacy ingestion -> Contract Validation & LGPD Anonymization -> Idempotent REST/OpenAPI -> Reconciliation Assistant & UAT Human-in-the-Loop Gate.",
+  "scripts": {
+    "test": "node --test tests/modernizer-guardrails.test.mjs",
+    "test:guardrails": "node --test tests/modernizer-guardrails.test.mjs",
+    "build:pages": "node scripts/build-pages.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "legacy-modernization",
+    "strangler-fig",
+    "api-bridge",
+    "openapi",
+    "idempotency",
+    "lgpd",
+    "reconciliation",
+    "uat",
+    "human-in-the-loop"
+  ],
+  "author": "William Abreu",
+  "license": "MIT"
+}
